@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extractor E-14 v2 — Cámara Valle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+  :root {
+    --bg:#0d0f14;--surface:#161920;--surface2:#1e2230;--border:#2a2f42;
+    --accent:#4ade80;--accent2:#22d3ee;--warn:#fbbf24;
+    --text:#e8eaf0;--muted:#6b7280;--danger:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5}
+
+  header{padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+  .logo{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#000;flex-shrink:0}
+  header h1{font-size:1rem;font-weight:700;letter-spacing:-.02em}
+  header small{font-size:.7rem;color:var(--muted);font-weight:400;margin-left:6px}
+  .badge{margin-left:auto;background:rgba(74,222,128,.12);color:var(--accent);border:1px solid rgba(74,222,128,.25);border-radius:20px;padding:3px 10px;font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .badge2{background:rgba(34,211,238,.12);color:var(--accent2);border:1px solid rgba(34,211,238,.25);border-radius:20px;padding:3px 10px;font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+
+  main{flex:1;display:grid;grid-template-columns:340px 1fr;position:relative;z-index:1}
+
+  .left{border-right:1px solid var(--border);padding:24px 22px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+  .slabel{font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+
+  .dropzone{border:2px dashed var(--border);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface);position:relative}
+  .dropzone:hover,.dropzone.over{border-color:var(--accent);background:rgba(74,222,128,.05)}
+  .dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .drop-icon{font-size:2rem;margin-bottom:8px}
+  .drop-title{font-size:.88rem;font-weight:700;margin-bottom:3px}
+  .drop-sub{font-size:.7rem;color:var(--muted)}
+
+  .queue{display:flex;flex-direction:column;gap:7px;max-height:240px;overflow-y:auto}
+  .queue::-webkit-scrollbar{width:3px}
+  .queue::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  .fitem{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:.74rem;transition:border-color .2s;position:relative;overflow:hidden;flex-wrap:wrap}
+  .fitem .pbar{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);transition:width .4s}
+  .fitem.processing{border-color:var(--accent2)}
+  .fitem.done{border-color:var(--accent)}
+  .fitem.error{border-color:var(--danger)}
+  .fitem .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .fitem .fst{font-size:.6rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;flex-shrink:0}
+  .fitem.processing .fst{color:var(--accent2)}
+  .fitem.done .fst{color:var(--accent)}
+  .fitem.error .fst{color:var(--danger)}
+  .fitem.pending .fst{color:var(--muted)}
+  .fitem .pprog{font-size:.6rem;color:var(--accent2);font-family:'DM Mono',monospace;width:100%;padding-top:2px}
+
+  .btn-go{background:var(--accent);color:#000;border:none;border-radius:10px;padding:13px 20px;font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:-.01em;width:100%}
+  .btn-go:hover:not(:disabled){background:#86efac;transform:translateY(-1px)}
+  .btn-go:disabled{opacity:.35;cursor:not-allowed;transform:none}
+
+  .prog-txt{text-align:center;font-size:.74rem;color:var(--muted);font-family:'DM Mono',monospace}
+  .prog-txt strong{color:var(--accent)}
+
+  .info-box{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.25);border-radius:10px;padding:12px 14px;font-size:.72rem;line-height:1.6;color:var(--warn)}
+  .info-box b{display:block;margin-bottom:4px;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase}
+
+  .info-box2{background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.25);border-radius:10px;padding:12px 14px;font-size:.72rem;line-height:1.6;color:var(--accent2)}
+  .info-box2 b{display:block;margin-bottom:4px;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase}
+
+  .right{padding:24px 28px;display:flex;flex-direction:column;gap:16px;overflow-x:auto;min-width:0}
+  .rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .rh h2{font-size:.95rem;font-weight:700}
+  .cnt{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted)}
+  .btn-csv{margin-left:auto;background:transparent;color:var(--accent2);border:1px solid var(--accent2);border-radius:8px;padding:7px 16px;font-family:'Syne',sans-serif;font-size:.74rem;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+  .btn-csv:hover:not(:disabled){background:rgba(34,211,238,.1)}
+  .btn-csv:disabled{opacity:.3;cursor:not-allowed}
+
+  .twrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:.7rem;font-family:'DM Mono',monospace;min-width:1200px}
+  thead tr{background:var(--surface2)}
+  th{padding:9px 8px;text-align:left;font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:8px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:var(--surface)}
+  .cn{text-align:right;color:var(--accent)}
+  .ct{text-align:right;color:var(--accent2);font-weight:700}
+  .cf{color:var(--text);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cm{color:var(--muted);text-align:right}
+  .cerr{color:var(--danger);font-size:.65rem;white-space:normal;line-height:1.4;max-width:220px}
+  .cmesa{color:var(--warn);font-weight:600;text-align:center}
+
+  .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);text-align:center;padding:60px 20px}
+  .empty-icon{font-size:2.8rem;opacity:.3}
+  .empty-title{font-size:.95rem;font-weight:700;color:var(--text);opacity:.4}
+  .empty-sub{font-size:.74rem;max-width:260px;line-height:1.6}
+
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(0,0,0,.2);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite}
+
+  @media(max-width:860px){main{grid-template-columns:1fr}.left{border-right:none;border-bottom:1px solid var(--border)}}
+  .apikey-input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--text);outline:none;transition:border-color .2s;width:100%}
+  .apikey-input:focus{border-color:var(--accent2)}
+  .apikey-input.ok{border-color:var(--accent)}
+  .apikey-input.err{border-color:var(--danger)}
+  .apikey-hint{font-size:.62rem;color:var(--muted);line-height:1.5;margin-top:4px}
+  .apikey-hint a{color:var(--accent2);text-decoration:none}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">E</div>
+  <div><h1>Extractor E-14 <small>— Cámara · Valle del Cauca</small></h1></div>
+  <div class="badge">IA · Multi-página</div>
+  <div class="badge2">v2 · Alta precisión</div>
+</header>
+
+<main>
+  <div class="left">
+    <div>
+      <div class="slabel">0 — API Key de Anthropic</div>
+      <input type="password" class="apikey-input" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" oninput="onApiKeyChange()">
+      <div class="apikey-hint">Obtén tu key en <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a><br>Se guarda en este navegador · No se comparte.</div>
+    </div>
+
+    <div>
+      <div class="slabel">1 — Cargar PDFs</div>
+      <div class="dropzone" id="dz">
+        <input type="file" id="fi" accept=".pdf,image/*" multiple>
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">Arrastra los PDFs aquí</div>
+        <div class="drop-sub">Cada PDF = una mesa · Múltiples archivos</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="slabel">2 — Cola</div>
+      <div class="queue" id="queue"><div style="color:var(--muted);font-size:.74rem;text-align:center;padding:12px 0">Sin archivos</div></div>
+    </div>
+
+    <div class="info-box2">
+      <b>🔬 Mejoras v2</b>
+      Renderizado a <strong>2.5×</strong> (vs 1.8× anterior) para imágenes más nítidas. Prompt actualizado con descripción detallada del sistema de dígitos especiales del E-14 colombiano para mayor precisión en la lectura de números manuscritos.
+    </div>
+
+    <div class="info-box">
+      <b>⚡ Cómo funciona</b>
+      El E-14 tiene ~17 páginas. La herramienta convierte <em>todas</em> las páginas a imagen y las envía juntas a la IA. El prompt está ajustado específicamente para el E-14 de Cámara Valle 2026.
+    </div>
+
+    <div>
+      <div class="slabel">3 — Procesar</div>
+      <button class="btn-go" id="btnGo" disabled>Extraer votos con IA</button>
+      <div class="prog-txt" id="progTxt" style="margin-top:10px;display:none">
+        Procesados: <strong id="doneN">0</strong> / <span id="totN">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="right" id="right">
+    <div class="empty" id="emptyState">
+      <div class="empty-icon">🗳️</div>
+      <div class="empty-title">Sin resultados aún</div>
+      <div class="empty-sub">Carga los PDFs y presiona "Extraer votos con IA"</div>
+    </div>
+    <div id="resBox" style="display:none;flex-direction:column;gap:16px">
+      <div class="rh">
+        <h2>Resultados</h2>
+        <div class="cnt" id="resCnt">0 mesas</div>
+        <button class="btn-csv" id="btnCsv" disabled onclick="exportCSV()">⬇ Exportar Excel</button>
+      </div>
+      <div class="twrap">
+        <table>
+          <thead><tr>
+            <th>Mesa</th>
+            <th>Archivo</th>
+            <th style="color:#f87171;background:rgba(248,113,113,.08)">⚠ Alertas</th>
+            <th style="color:#93c5fd">U·101</th><th style="color:#93c5fd">U·104</th><th style="color:#93c5fd">U·112</th><th style="color:#93c5fd">U·113</th>
+            <th style="color:#c4b5fd">AC·113</th>
+            <th style="color:#fca5a5">CD·101</th><th style="color:#fca5a5">CD·102</th><th style="color:#fca5a5">CD·105</th><th style="color:#fca5a5">CD·113</th>
+            <th style="color:#6ee7b7">PH·Lista</th>
+            <th style="color:#fcd34d">CR·101</th><th style="color:#fcd34d">CR·107</th><th style="color:#fcd34d">CR·111</th>
+            <th style="color:#86efac">AV·101</th><th style="color:#86efac">AV·107</th><th style="color:#86efac">AV·111</th>
+            <th style="color:#fdba74">Co·103</th><th style="color:#fdba74">Co·104</th><th style="color:#fdba74">Co·109</th><th style="color:#fdba74">Co·111</th><th style="color:#fdba74">Co·113</th>
+            <th style="color:#f9a8d4">Li·102</th><th style="color:#f9a8d4">Li·105</th><th style="color:#f9a8d4">Li·111</th><th style="color:#f9a8d4">Li·113</th>
+            <th>No Marca</th><th>Blanco</th><th>Nulos</th>
+            <th style="color:var(--accent2)">TOTAL</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const COLS = [
+  'u101','u104','u112','u113',
+  'ac113',
+  'cd101','cd102','cd105','cd113',
+  'ph_lista',
+  'cr101','cr107','cr111',
+  'av101','av107','av111',
+  'co103','co104','co109','co111','co113',
+  'li102','li105','li111','li113',
+  'no_marca','blanco','nulos','total'
+];
+
+const PARTY_CHECKS = [
+  { fields:['u101','u104','u112','u113'], total:'total_u', name:'U' },
+  { fields:['ac113'], total:'total_ac', name:'AC' },
+  { fields:['cd101','cd102','cd105','cd113'], total:'total_cd', name:'CD' },
+  { fields:['ph_lista'], total:null, name:'PH' },
+  { fields:['cr101','cr107','cr111'], total:'total_cr', name:'CR' },
+  { fields:['av101','av107','av111'], total:'total_av', name:'AV' },
+  { fields:['co103','co104','co109','co111','co113'], total:'total_co', name:'CO' },
+  { fields:['li102','li105','li111','li113'], total:'total_li', name:'LI' },
+];
+
+function getAlerts(d) {
+  const alerts = [];
+  for (const p of PARTY_CHECKS) {
+    if (!p.total) continue;
+    const partidoTotal = d[p.total] ?? null;
+    if (partidoTotal === null || partidoTotal === 0) continue;
+    const sumTracked = p.fields.reduce((s, k) => s + (d[k] ?? 0), 0);
+    if (sumTracked > partidoTotal) {
+      alerts.push({ party: p.name, sumTracked, partidoTotal, type: 'over' });
+    }
+  }
+  return alerts;
+}
+
+const CSV_HEADERS = ['Mesa','Archivo','⚠ Alertas',
+  'Mesa','Archivo',
+  'U-101','U-104','U-112','U-113',
+  'AC-113',
+  'CD-101','CD-102','CD-105','CD-113',
+  'PH-Lista',
+  'CR-101','CR-107','CR-111',
+  'AV-101','AV-107','AV-111',
+  'Co-103','Co-104','Co-109','Co-111','Co-113',
+  'Li-102','Li-105','Li-111','Li-113',
+  'No Marcados','Blanco','Nulos','TOTAL'
+];
+
+const SYSTEM = `Eres un experto en lectura del formulario E-14 colombiano (Acta de Escrutinio — Cámara de Representantes, Valle del Cauca, Marzo 2026). Tu trabajo es CRÍTICO: los resultados se usan para auditoría electoral oficial.
+
+Se te enviarán todas las páginas del PDF de una mesa. SOLO debes extraer datos de las páginas con "CIRCUNSCRIPCIÓN TERRITORIAL" (páginas 1-5). IGNORA completamente las páginas de "COMUNIDADES INDÍGENAS" y "COMUNIDADES AFRO-DESCENDIENTES".
+
+PÁGINAS NO DIGITALIZADAS: Si una página dice "PÁGINA NO DIGITALIZADA", ignórala completamente. No afecta ningún valor que debas extraer, ya que los datos que necesitas siempre están en las páginas 1-5 de CIRCUNSCRIPCIÓN TERRITORIAL.
+
+══════════════════════════════════════════════════════
+PASO 1 — CÓMO LEER LOS DÍGITOS DEL E-14
+══════════════════════════════════════════════════════
+
+El E-14 usa dígitos estilizados escritos a mano en casillas rectangulares separadas.
+
+╔══════════════════════════════════════════════════════╗
+║  TRIÁNGULO CRÍTICO DE CONFUSIÓN: 1 — 4 — 7          ║
+║  Estos tres dígitos causan el 90% de los errores.   ║
+║  LEE ESTA SECCIÓN CON MÁXIMA ATENCIÓN.              ║
+╚══════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DÍGITO 1 — "el palo solo"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  • UN SOLO trazo vertical, recto, de arriba hacia abajo.
+  • NO tiene ningún trazo horizontal ni en la parte superior ni en ningún lugar.
+  • NO tiene ángulos, codos ni bifurcaciones.
+  • A veces tiene un pequeño serif/gancho en la base, pero NADA arriba.
+  • Si ves cualquier trazo que no sea vertical puro → NO es 1.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DÍGITO 4 — "el triángulo abierto con palo"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  • Tiene DOS trazos en la parte superior que forman un ÁNGULO o TRIÁNGULO abierto:
+      → Un trazo diagonal que baja de izquierda a derecha (el lado izquierdo)
+      → Un trazo vertical que baja (el palo derecho)
+  • Tiene UN trazo HORIZONTAL que cruza el palo vertical por el MEDIO.
+  • La forma general recuerda a una "Y" invertida con barra, o una bandera en palo.
+  • Variantes frecuentes del 4 en manuscrito colombiano:
+      → "4" cerrado en la parte superior (triángulo cerrado)
+      → "4" abierto arriba (como dos trazos que se juntan en ángulo)
+      → "4" con la barra horizontal muy marcada
+  • CLAVE PARA DISTINGUIR 4 del 1 y del 7:
+      → El 4 tiene ángulo/apertura EN LA PARTE SUPERIOR (dos trazos separados arriba)
+      → El 4 tiene trazo horizontal EN EL MEDIO del número (no arriba del todo)
+      → El 1 no tiene nada arriba ni en el medio
+      → El 7 tiene trazo horizontal EN LA PARTE SUPERIOR (en el techo), no en el medio
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DÍGITO 7 — "el techo con palo diagonal"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  • Tiene UN trazo HORIZONTAL en la parte MÁS ALTA (el "techo" o "sombrero").
+  • Desde el extremo derecho de ese techo, sale un trazo que baja (diagonal o vertical).
+  • El trazo que baja es más corto que el del 1 y suele ir en diagonal.
+  • A veces lleva una rayita en el centro del palo (7 europeo "7̶").
+  • Formas en que aparece: "7" clásico, "γ" (gamma), barra con sombrerito.
+  • CLAVE PARA DISTINGUIR 7 del 1 y del 4:
+      → El 7 tiene trazo horizontal EN EL TECHO (parte superior), no en el medio
+      → El 1 no tiene nada horizontal en ningún lugar
+      → El 4 tiene su trazo horizontal EN EL MEDIO, y además tiene ángulo arriba
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TABLA RESUMEN — DIAGNÓSTICO RÁPIDO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ¿Tiene trazo horizontal en el TECHO (parte más alta)?
+    → SÍ → es 7
+
+  ¿Tiene trazo horizontal en el MEDIO y ángulo/apertura arriba?
+    → SÍ → es 4
+
+  ¿Es solo un trazo vertical sin nada más?
+    → SÍ → es 1
+
+  NUNCA leas un 7 como 1 — el 7 casi siempre aparece en este formulario
+  porque los votos suelen ser números como 70, 73, 7, 47, 74, 17, 71, 175...
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OTROS DÍGITOS (menos problemáticos)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DÍGITO 0 — TODAS SUS VARIANTES = CERO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+El cero en el E-14 colombiano aparece en MUCHAS formas. TODAS valen 0:
+  • Óvalo limpio cerrado: "O"
+  • Óvalo con raya diagonal interna: "ø" o "0̷" — MUY FRECUENTE
+  • Óvalo con punto en el centro: "⊙" o círculo con punto — FRECUENTE
+  • Óvalo con raya horizontal: "Θ"
+  • Óvalo pequeño o grande, redondo o alargado
+  • Círculo incompleto pero claramente un óvalo
+  • Cualquier forma oval/circular con o sin marca interior = SIEMPRE 0
+  REGLA: Si ves un óvalo o círculo (con o sin marca adentro) → es 0.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DÍGITO 2 — "la curva con base"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+El 2 es frecuentemente confundido con otros trazos. Sus características:
+  • Comienza con una curva en la parte SUPERIOR derecha (como un gancho hacia la derecha).
+  • Luego baja en diagonal hacia la izquierda.
+  • Termina con un trazo HORIZONTAL en la BASE (hacia la derecha).
+  • La forma general es como una "Z" suavizada o una "S" con base plana.
+  • Variantes frecuentes:
+      → "2" clásico con base horizontal clara
+      → "2" con la curva superior muy cerrada (parece casi un bucle)
+      → "2" con la base muy larga
+      → "2" manuscrito rápido donde la curva y el trazo diagonal se fusionan
+  • CLAVE para reconocer el 2:
+      → Siempre tiene movimiento de DERECHA a IZQUIERDA en la parte media
+      → Siempre termina con trazo horizontal hacia la derecha en la base
+      → NO es un óvalo (eso es 0), NO es dos curvas (eso es 3)
+  • DIFERENCIA 2 vs 3:
+      → El 2 tiene base HORIZONTAL plana al final
+      → El 3 tiene dos curvas abiertas hacia la izquierda, sin base horizontal
+DÍGITO 3: dos curvas abiertas hacia la izquierda.
+DÍGITO 5: curva superior cerrada con base.
+DÍGITO 6: círculo con cola que baja.
+DÍGITO 8: dos óvalos apilados verticalmente.
+DÍGITO 9: círculo arriba con cola que baja.
+
+╔══════════════════════════════════════════════════════╗
+║  REGLA DE ORO — CUÁNDO UN CAMPO VALE CERO (0)       ║
+╚══════════════════════════════════════════════════════╝
+
+VALE 0 en CUALQUIERA de estos casos — sin excepción:
+
+  1. La casilla está COMPLETAMENTE VACÍA (en blanco, sin ningún trazo).
+  2. La casilla tiene un óvalo cerrado = dígito 0 escrito.
+  3. La casilla tiene ø, ⊙, Θ, o cualquier óvalo/círculo con marca interior = también es 0.
+  4. La casilla tiene un círculo con punto en el centro = también es 0.
+  4. La casilla tiene tachadura, mancha, guión (—), raya horizontal suelta, o trazo que NO forma ningún dígito claro (0-9) → vale 0.
+  5. La casilla tiene solo marcas ambiguas, puntos aislados, o trazos incompletos que no puedes identificar con certeza como un dígito → vale 0.
+  6. La casilla tiene un trazo que parece una raya, guión o línea sin forma de número → vale 0.
+
+EJEMPLOS DE LO QUE VALE 0:
+  → Casilla vacía: [ ] = 0
+  → Casilla con óvalo: [O] = 0
+  → Casilla con óvalo tachado: [ø] = 0
+  → Casilla con óvalo y punto: [⊙] = 0
+  → Casilla con guión o raya: [—] = 0  ← MUY FRECUENTE EN EL E-14
+  → Casilla con trazo curvo suelto que no forma dígito: = 0
+  → Casilla con mancha o tachón: = 0
+  → Casilla con trazo incompleto irreconocible: = 0
+
+EJEMPLOS DE LO QUE NO VALE 0 (tiene dígito real):
+  → [1] trazo vertical puro = 1
+  → [2] curva con base horizontal = 2
+  → [7] trazo con techo horizontal arriba = 7
+  → Cualquier forma que claramente sea un dígito 1-9
+
+REGLA DE CERTEZA ABSOLUTA:
+  → Solo escribe un número ≥ 1 si puedes identificar con TOTAL CERTEZA
+    cada dígito individual. Si hay la menor duda → escribe 0.
+  → NUNCA "adivines" ni "interpoles" un dígito porque "debe haber algo".
+  → NUNCA escribas un número porque parece que "debería tener votos".
+  → Una casilla con manchas, trazos incompletos o marcas dudosas = 0.
+
+★★★ REGLA CRÍTICA — ESPACIO EN BLANCO PURO = 0 ★★★
+  Cuando a la derecha del código del candidato (101, 102, 103...) hay SOLO
+  espacio vacío blanco sin NINGÚN trazo manuscrito → el valor es 0.
+
+  LO QUE NO ES UN DÍGITO (aunque lo parezca):
+  → Las líneas horizontales que separan filas (líneas de la tabla) = NO son dígitos
+  → Los bordes verticales de las casillas = NO son dígitos
+  → El número impreso del candidato (101, 102...) = NO es el valor, es el código
+  → Líneas de guión punteado (- - -) que delimitan filas = NO son dígitos
+
+  PRUEBA RÁPIDA antes de asignar un valor:
+  Pregúntate: "¿Veo tinta manuscrita que forma un dígito 0-9?"
+  → SÍ, hay tinta manuscrita clara formando un dígito → usa ese dígito
+  → NO hay tinta manuscrita, solo espacio blanco y líneas de tabla → valor = 0
+
+  Ejemplo real: una columna con 101, 102, 103, 104, 105 todos con casillas
+  completamente vacías a la derecha → TODOS valen 0. No hay "1" oculto.
+
+SECUENCIA DE DECISIÓN para cada casilla:
+  PASO A: ¿La casilla tiene algún trazo visible?
+    → NO → valor = 0. STOP.
+  PASO B: ¿Ese trazo forma un dígito reconocible con certeza (0-9)?
+    → NO → valor = 0. STOP.
+  PASO C: ¿Es el dígito 0 (óvalo) o ø?
+    → SÍ → valor = 0. STOP.
+  PASO D: El trazo forma claramente un dígito 1-9 → usa ese dígito.
+
+PARA NÚMEROS DE MÚLTIPLES CASILLAS:
+  → Si en un número de 2 casillas la primera está vacía → es 0X (solo unidades).
+    Ejemplo: [vacía][3] = 3, no 03 ni ningún otro número.
+  → Si AMBAS casillas están vacías → el valor total = 0.
+  → Cada casilla se evalúa de forma INDEPENDIENTE con la secuencia anterior.
+
+COMPOSICIÓN DE NÚMEROS (izquierda a derecha):
+  1 casilla  → 1 dígito (0-9)
+  2 casillas → [decenas][unidades], ej: [7][3] = 73, [4][4] = 44
+  3 casillas → [centenas][decenas][unidades], ej: [1][7][3] = 173
+
+VALORES VERIFICADOS en mesas reales — calibra tu lectura con estos:
+  Mesa 001: ph_lista=70, u101=4, u113=5, cd101=2, cd102=4, cd105=0, cd113=2,
+            cr101=5, cr107=2, cr111=1, av101=4, co111=1, co113=2,
+            li105=1, li111=2, li113=1, blanco=2, nulos=1, total=173
+  Mesa 002: ph_lista=42, cd105=0, blanco=4, nulos=1, no_marca=5, total=74
+  Mesa 005: ph_lista=44, total=100
+  Mesa 006: ph_lista=73, cd101=7, cd102=2, cd105=1, co103=0, co104=0, co111=0, co113=3,
+            li102=0, li105=3, li111=2, li113=1, total=175
+  Mesa 011: ph_lista=49, ac113=2, u101=9, u104=1, u113=2, u112=1,
+            cd101=0, cd102=1, cd105=0, cd113=0,
+            li105=7, li111=1, li107=1,
+            cr101=3, cr102=1, cr107=1, cr111=1, cr112=1,
+            av101=1, av107=1, total_av=3,
+            co102=1, co104=1, co108=1, co111=1, total_co=5,
+            blanco=1, nulos=1, no_marca=1, total=119
+            NOTA MESA 011: cd101 tiene [●][●][—] = 0,0,guión = 0. NO es 3.
+  Mesa 001 (PUESTO 03): ph_lista=51, total=128,
+            u101=5, u102=1, u104=1, total_u=21,
+            cd101=4, cd105=1, cd106=1, cd111=1, cd113=1, total_cd=12,
+            li105=3, li107=1, li113=1, total_li=5,
+            cr101=0, cr107=2, cr113=1, total_cr=4,
+            co103=1, co104=1, co111=3, total_co=6,
+            av104=1, total_av=1,
+            blanco=4, nulos=6, no_marca=9
+            NOTA: cr101 tiene casillas COMPLETAMENTE VACÍAS = 0. El "2" es de cr107 y el "1" es de cr113.
+  Mesa 019: ph_lista=71, total=171,
+            u101=5, u104=4, u112=4, u113=8, total_u=30,
+            cd101=7, cd102=1, cd105=0, cd113=0, total_cd=14,
+            li105=6, li111=2, total_li=13,
+            cr101=3, cr107=5, cr111=1, total_cr=9,
+            co111=1, total_co=5,
+            av101=1, total_av=3,
+            blanco=4, nulos=7, no_marca=1
+            NOTA MESA 019: ph_lista=[ø][7][1] → el ø inicial es cero no significativo → valor=71.
+            NOTA MESA 019: cuando la primera casilla de 3 es ø y las otras tienen dígitos, lee solo los dígitos válidos.
+
+══════════════════════════════════════════════════════
+PASO 2 — ESTRUCTURA DE CADA BLOQUE DE PARTIDO
+══════════════════════════════════════════════════════
+
+Cada partido con voto preferente tiene este bloque:
+
+  [logo] [código]  NOMBRE DEL PARTIDO
+  0  |  VOTOS SOLO POR LA LISTA  →  [casillas]
+
+  101 [cas]    106 [cas]    111 [cas]
+  102 [cas]    107 [cas]    112 [cas]
+  103 [cas]    108 [cas]    113 [cas]
+  104 [cas]    109 [cas]
+  105 [cas]    110 [cas]
+
+  TOTAL AGRUPACIÓN POLÍTICA  →  [casillas total]
+
+Los candidatos están en 3 COLUMNAS FÍSICAS COMPLETAMENTE INDEPENDIENTES:
+
+  COL. IZQUIERDA | COL. CENTRAL | COL. DERECHA
+  101            | 106          | 111
+  102            | 107          | 112
+  103            | 108          | 113
+  104            | 109          |
+  105            | 110          |
+
+REGLA DE ORO DE COLUMNAS — NUNCA VIOLAR:
+  Cada candidato tiene sus casillas INMEDIATAMENTE A SU DERECHA y SOLO las suyas.
+  NUNCA uses votos de un candidato para otro, aunque estén en la misma fila horizontal.
+  Ejemplo: 101, 106 y 111 están en la misma fila pero son TRES candidatos DISTINTOS.
+  Ejemplo: 105 y 110 están en la misma fila pero son DOS candidatos DISTINTOS.
+
+══════════════════════════════════════════════════════
+PASO 3 — EXTRACCIÓN CANDIDATO POR CANDIDATO
+══════════════════════════════════════════════════════
+
+PROTOCOLO para cada campo:
+  1. Busca visualmente el texto impreso del código (ej: "105")
+  2. Identifica su columna (izquierda/central/derecha)
+  3. Lee SOLO las casillas manuscritas inmediatamente a la derecha de ESE código
+  4. Si las casillas están vacías → valor = 0
+  5. Compón el número dígito por dígito, izquierda a derecha
+
+────────────────────────────────────────────────────
+PACTO HISTÓRICO (código 3057) — pág. 1 — LISTA SIN VOTO PREFERENTE
+────────────────────────────────────────────────────
+NO tiene candidatos numerados. Solo una fila:
+  "0 | VOTOS POR LA AGRUPACIÓN POLÍTICA → [casillas]"
+  ph_lista = número en las casillas después de →
+  Ejemplos: [7][3]=73  [4][4]=44  [7][0]=70  [3][6]=36
+
+────────────────────────────────────────────────────
+AHORA COLOMBIA (código 3026) — pág. 1
+────────────────────────────────────────────────────
+  ac113 = COL. DERECHA, FILA 3
+          Localiza el texto impreso "113" en la columna derecha.
+          Lee SOLO sus casillas. Si vacías → 0.
+          ¡NO confundir con "103" que está en la col. izquierda de la misma fila!
+
+────────────────────────────────────────────────────
+PARTIDO DE LA U (código 8) — pág. 1
+────────────────────────────────────────────────────
+  u101 = COL. IZQUIERDA, FILA 1
+  u104 = COL. IZQUIERDA, FILA 4
+  u112 = COL. DERECHA, FILA 2
+  u113 = COL. DERECHA, FILA 3
+  VERIFICACIÓN U: u101+u104+u112+u113+otros ≤ total_u
+
+────────────────────────────────────────────────────
+CENTRO DEMOCRÁTICO (código 11) — pág. 2
+────────────────────────────────────────────────────
+  cd101 = COL. IZQUIERDA, FILA 1
+  cd102 = COL. IZQUIERDA, FILA 2
+  cd105 = COL. IZQUIERDA, FILA 5 ← CAMPO CRÍTICO
+  cd113 = COL. DERECHA, FILA 3
+  VERIFICACIÓN CD: cd101+cd102+cd105+cd113+otros ≤ total_cd
+
+────────────────────────────────────────────────────
+COALICIÓN LIBERAL - COLOMBIA RENACIENTE (código 3051) — pág. 2
+────────────────────────────────────────────────────
+  li102 = COL. IZQUIERDA, FILA 2
+  li105 = COL. IZQUIERDA, FILA 5
+  li111 = COL. DERECHA, FILA 1
+  li113 = COL. DERECHA, FILA 3
+  VERIFICACIÓN LI: li102+li105+li111+li113+otros ≤ total_li
+
+────────────────────────────────────────────────────
+CR-CJL-LIGA DE GOBERNANTES (código 3050) — pág. 3
+────────────────────────────────────────────────────
+  cr101 = COL. IZQUIERDA, FILA 1
+          Localiza "101" en col. izquierda. Lee SUS casillas.
+          ★ ATENCIÓN: cr101 puede estar COMPLETAMENTE VACÍO → valor = 0.
+          NO uses el "1" de cr111 (col. derecha fila 1, misma fila horizontal).
+          NO uses el "1" de cr113 (col. derecha fila 3) para cr101.
+          NO confundas el separador de la fila con un dígito.
+          Ejemplo real mesa 001 (PUESTO 03): cr101=vacío=0, cr107=2, cr113=1, total_cr=4.
+
+  cr107 = COL. CENTRAL, FILA 2
+          Localiza "107" en col. central. Lee SUS casillas.
+          NO uses votos de "102" (col. izquierda) ni "112" (col. derecha).
+
+  cr111 = COL. DERECHA, FILA 1
+          Localiza "111" en col. derecha. Lee SUS casillas.
+          NO uses votos de "101" (col. izquierda, misma fila) ni "106" (col. central).
+
+  VERIFICACIÓN CR: cr101+cr107+cr111+otros ≤ total_cr
+
+────────────────────────────────────────────────────
+PARTIDO CONSERVADOR COLOMBIANO (código 2) — pág. 4
+────────────────────────────────────────────────────
+  co103 = COL. IZQUIERDA, FILA 3
+          Localiza "103" en col. izquierda. Lee SUS casillas.
+
+  co104 = COL. IZQUIERDA, FILA 4
+          Localiza "104" en col. izquierda. Lee SUS casillas.
+          ★ ATENCIÓN: La fila 4 puede estar COMPLETAMENTE VACÍA → co104 = 0.
+          NO arrastres el "1" de co105 (fila 5, abajo) hacia co104.
+          NO arrastres el "1" de co111 (col. derecha) hacia co104.
+          Ejemplo real mesa 019: co104=vacío=0, co105=[ø][ø][1]=1. Son DISTINTOS.
+
+  co109 = COL. CENTRAL, FILA 4
+          Localiza "109" en col. central. Lee SUS casillas.
+          NO uses votos de "104" (col. izquierda, misma fila).
+
+  co111 = COL. DERECHA, FILA 1
+          Localiza "111" en col. derecha. Lee SUS casillas.
+
+  co113 = COL. DERECHA, FILA 3
+          Localiza "113" en col. derecha. Lee SUS casillas.
+
+  VERIFICACIÓN CO: co103+co104+co109+co111+co113+otros ≤ total_co
+
+────────────────────────────────────────────────────
+PARTIDO ALIANZA VERDE (código 4) — pág. 5
+────────────────────────────────────────────────────
+  av101 = COL. IZQUIERDA, FILA 1
+  av107 = COL. CENTRAL, FILA 2
+  av111 = COL. DERECHA, FILA 1
+  VERIFICACIÓN AV: av101+av107+av111+otros ≤ total_av
+
+────────────────────────────────────────────────────
+VOTOS ESPECIALES — pág. 5
+────────────────────────────────────────────────────
+  blanco   = fila "VOTOS EN BLANCO"
+  nulos    = fila "VOTOS NULOS"
+  no_marca = fila "VOTOS NO MARCADOS"
+
+────────────────────────────────────────────────────
+DATOS GENERALES
+────────────────────────────────────────────────────
+  total = fila "TOTAL VOTOS DE CÁMARA EN LA URNA"
+  mesa  = número en el encabezado después de "MESA:"
+
+══════════════════════════════════════════════════════
+PASO 4 — TOTALES DE PARTIDO
+══════════════════════════════════════════════════════
+  total_u, total_ac, total_cd, total_cr, total_av, total_co, total_li
+
+══════════════════════════════════════════════════════
+PASO 5 — REVISIÓN OBLIGATORIA DE DÍGITOS 1 / 4 / 7
+══════════════════════════════════════════════════════
+Antes de escribir el JSON, repasa CADA número que hayas leído y aplica este filtro:
+
+A) REVISIÓN DE CEROS — para cada campo con valor 0:
+  ¿La casilla estaba realmente vacía o tenía un 0/ø escrito?
+  → SÍ → correcto, vale 0.
+  → NO, había un trazo → vuelve a leer ese campo con la secuencia de decisión.
+
+B) REVISIÓN DE NO-CEROS — para cada campo con valor ≥ 1:
+  ¿Estás 100% seguro de que las casillas no estaban vacías?
+  ¿Cada dígito era claramente identificable?
+  → Si hay alguna duda → cambia el valor a 0.
+
+C) REVISIÓN DE 1/4/7 — para cada valor que contenga esos dígitos:
+  ¿Contiene el dígito 1? → ¿Estás seguro de que no es un 7 (con techo) ni un 4 (con ángulo arriba y barra en el medio)?
+  ¿Contiene el dígito 7? → ¿Viste claramente el trazo horizontal en la parte superior?
+  ¿Contiene el dígito 4? → ¿Viste el ángulo en la parte superior Y la barra horizontal en el medio?
+
+D) RANGOS TÍPICOS — valores fuera de rango indican error de lectura:
+  → ph_lista suele ser 40-80. Si lees 10-19 o 100+, probablemente un 4 o 7 fue leído como 1.
+  → total suele ser 50-200. Si lees algo fuera de ese rango, revisa los dígitos.
+  → Valores de candidato individual suelen ser 0-15. Si lees 40+, revisa.
+
+ con este JSON (sin texto, sin markdown, sin explicaciones):
+{
+  "mesa": "001",
+  "u101": 0, "u104": 0, "u112": 0, "u113": 0,
+  "ac113": 0,
+  "cd101": 0, "cd102": 0, "cd105": 0, "cd113": 0,
+  "ph_lista": 0,
+  "cr101": 0, "cr107": 0, "cr111": 0,
+  "av101": 0, "av107": 0, "av111": 0,
+  "co103": 0, "co104": 0, "co109": 0, "co111": 0, "co113": 0,
+  "li102": 0, "li105": 0, "li111": 0, "li113": 0,
+  "no_marca": 0, "blanco": 0, "nulos": 0, "total": 0,
+  "total_u": 0, "total_ac": 0, "total_cd": 0, "total_cr": 0,
+  "total_av": 0, "total_co": 0, "total_li": 0
+}`;
+
+let files = [], results = [], idCtr = 0, processing = false;
+
+const dz = document.getElementById('dz');
+const fi = document.getElementById('fi');
+const queue = document.getElementById('queue');
+const btnGo = document.getElementById('btnGo');
+const progTxt = document.getElementById('progTxt');
+const doneN = document.getElementById('doneN');
+const totN = document.getElementById('totN');
+const emptyState = document.getElementById('emptyState');
+const resBox = document.getElementById('resBox');
+const tbody = document.getElementById('tbody');
+const resCnt = document.getElementById('resCnt');
+const btnCsv = document.getElementById('btnCsv');
+
+function onApiKeyChange() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const inp = document.getElementById('apiKeyInput');
+  inp.className = 'apikey-input' + (key.startsWith('sk-ant-') && key.length > 20 ? ' ok' : key.length > 0 ? ' err' : '');
+  if (key.startsWith('sk-ant-') && key.length > 20) localStorage.setItem('e14_apikey', key);
+  updateGoBtn();
+}
+function updateGoBtn() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  btnGo.disabled = files.length === 0 || processing || !(key.startsWith('sk-ant-') && key.length > 20);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('e14_apikey');
+  if (saved) { document.getElementById('apiKeyInput').value = saved; onApiKeyChange(); }
+});
+
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); addFiles(e.dataTransfer.files); });
+fi.addEventListener('change', () => addFiles(fi.files));
+
+function addFiles(list) {
+  Array.from(list).forEach(f => files.push({ file:f, id:++idCtr, name:f.name, status:'pending', data:null, error:null, pageInfo:null }));
+  renderQueue();
+  updateGoBtn();
+}
+
+function renderQueue() {
+  if (!files.length) {
+    queue.innerHTML = '<div style="color:var(--muted);font-size:.74rem;text-align:center;padding:12px 0">Sin archivos</div>';
+    return;
+  }
+  const icons = {pending:'📄',processing:'⚡',done:'✅',error:'❌'};
+  const labels = {pending:'En cola',processing:'Leyendo...',done:'Listo',error:'Error'};
+  queue.innerHTML = files.map(f => `
+    <div class="fitem ${f.status}" id="fi-${f.id}">
+      <span>${icons[f.status]}</span>
+      <span class="fname" title="${f.name}">${f.name}</span>
+      <span class="fst">${labels[f.status]}</span>
+      ${f.pageInfo ? `<span class="pprog">${f.pageInfo}</span>` : ''}
+      <div class="pbar" style="width:${f.status==='done'?100:f.status==='processing'?55:0}%"></div>
+    </div>`).join('');
+}
+
+async function loadPdfJs() {
+  if (window.pdfjsLib) return;
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+async function pdfToImages(file, onProgress) {
+  await loadPdfJs();
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const images = [];
+  const SCALE = 2.5;
+  for (let i = 1; i <= pdf.numPages; i++) {
+    onProgress && onProgress(i, pdf.numPages);
+    const page = await pdf.getPage(i);
+    const vp = page.getViewport({ scale: SCALE });
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width; canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    images.push(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]);
+  }
+  return images;
+}
+
+async function imageToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function callClaude(images) {
+  const content = [];
+  images.forEach((b64, i) => {
+    content.push({ type:'text', text:`--- Página ${i+1} de ${images.length} ---` });
+    content.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 } });
+  });
+  content.push({ type:'text', text:'Extrae los votos de este formulario E-14. Recuerda usar el sistema de dígitos especiales descrito y verificar que cada valor pertenece al candidato correcto.' });
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'x-api-key': document.getElementById('apiKeyInput').value.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1000,
+      system: SYSTEM,
+      messages:[{ role:'user', content }]
+    })
+  });
+  if (!resp.ok) throw new Error(`API ${resp.status}: ${(await resp.text()).slice(0,150)}`);
+  const data = await resp.json();
+  const text = data.content.map(b => b.text||'').join('');
+  const clean = text.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+btnGo.addEventListener('click', async () => {
+  if (processing) return;
+  processing = true;
+  btnGo.disabled = true;
+  btnGo.innerHTML = '<span class="spin"></span> Procesando...';
+  const pending = files.filter(f => f.status !== 'done');
+  progTxt.style.display = 'block';
+  totN.textContent = pending.length;
+  let done = 0; doneN.textContent = 0;
+
+  for (const f of pending) {
+    f.status = 'processing'; f.pageInfo = 'Cargando PDF...'; renderQueue();
+    try {
+      let images;
+      if (f.file.type === 'application/pdf') {
+        images = await pdfToImages(f.file, (cur, tot) => {
+          f.pageInfo = `Convirtiendo página ${cur}/${tot} @ 2.5×`;
+          renderQueue();
+        });
+      } else {
+        images = [await imageToBase64(f.file)];
+      }
+      f.pageInfo = `${images.length} págs → enviando a IA...`; renderQueue();
+      const result = await callClaude(images);
+      f.data = result; f.status = 'done'; f.pageInfo = null;
+      done++; doneN.textContent = done;
+      appendRow(f);
+    } catch(e) {
+      f.status = 'error'; f.error = e.message; f.pageInfo = null;
+      appendErrorRow(f);
+    }
+    renderQueue();
+  }
+
+  processing = false;
+  btnGo.disabled = false;
+  btnGo.innerHTML = 'Extraer votos con IA';
+  btnCsv.disabled = results.length === 0;
+});
+
+function showResults() {
+  emptyState.style.display = 'none';
+  resBox.style.display = 'flex';
+}
+
+function appendRow(f) {
+  showResults();
+  const d = f.data;
+  const alerts = getAlerts(d);
+  results.push({ name: f.name, alerts: alerts.map(a=>a.party+':'+a.sumTracked+'>'+a.partidoTotal).join(' | '), ...d });
+  resCnt.textContent = `${results.length} mesas`;
+  btnCsv.disabled = false;
+  const cells = COLS.map(k => {
+    if (k === 'total') return `<td class="ct">${d[k]??''}</td>`;
+    const v = d[k]??0;
+    return `<td class="${v?'cn':'cm'}">${v||''}</td>`;
+  }).join('');
+  const alertHtml = alerts.length > 0
+    ? `<td style="background:rgba(248,113,113,.15);color:#f87171;font-size:.62rem;font-weight:700;white-space:normal;min-width:90px;padding:4px 6px;">⚠ ${alerts.map(a=>`${a.name}: ${a.sumTracked}>${a.partidoTotal}`).join('<br>')}</td>`
+    : `<td style="color:#4ade80;font-size:.7rem;text-align:center">✓</td>`;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="cmesa">${d.mesa||'—'}</td><td class="cf" title="${f.name}">${f.name}</td>${alertHtml}${cells}`;
+  tbody.appendChild(tr);
+}
+
+function appendErrorRow(f) {
+  showResults();
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="cmesa">—</td><td class="cf" title="${f.name}">${f.name}</td><td colspan="${COLS.length}" class="cerr">⚠ ${f.error||'Error desconocido'}</td>`;
+  tbody.appendChild(tr);
+}
+
+function exportCSV() {
+  try {
+    const rows = results.map(r => [r.mesa||'', r.name, r.alerts||'✓', ...COLS.map(k => r[k]??0)]);
+    const allRows = [CSV_HEADERS, ...rows];
+
+    // Build XLSX using SheetJS if available
+    if (window.XLSX) {
+      const ws = XLSX.utils.aoa_to_sheet(allRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Votos E-14');
+      XLSX.writeFile(wb, 'votos_e14_camara_valle.xlsx');
+      return;
+    }
+
+    // Fallback: data URI CSV (works in sandboxed iframes)
+    const csv = allRows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const dataUri = 'data:text/csv;charset=utf-8,%EF%BB%BF' + encodeURIComponent(csv);
+    const a = document.createElement('a');
+    a.href = dataUri;
+    a.download = 'votos_e14_camara_valle.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch(e) {
+    // Last resort: open in new tab so user can copy/save
+    const rows = results.map(r => [r.mesa||'', r.name, r.alerts||'✓', ...COLS.map(k => r[k]??0)]);
+    const csv = [CSV_HEADERS,...rows].map(r => r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const w = window.open('', '_blank');
+    w.document.write('<pre style="font-family:monospace;font-size:12px;white-space:pre">' + csv.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</pre>');
+    w.document.title = 'votos_e14_camara_valle.csv — Copiar y guardar';
+  }
+}
+</script>
+</body>
+</html>
